@@ -35,18 +35,24 @@
         </div>
         <h1 class="text-2xl font-extrabold tracking-tight">挑植物就像组战队 🌿</h1>
         <p class="text-xs text-[var(--muted-foreground)]">
-          点卡片右下角 <strong>「+ 加入我的床」</strong> 边逛边搭，挑好后一键复制清单；或点击右侧查看 <strong>「四季种植日历」</strong>！
+          点卡片右下角 <strong>「+ 加入我的床」</strong> 自己挑，或点右侧按钮 <strong>一键选中推荐组合</strong>！
         </p>
       </div>
 
-      <!-- View Switcher -->
+      <!-- View Switcher + 2 Focused Presets -->
       <div class="flex flex-wrap items-center gap-2 no-print">
         <a href="index.html" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
           ← 首页
         </a>
         <a href="calendar.html" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700">
-          📅 查看四季种植日历
+          📅 四季日历
         </a>
+        <button onclick="applyPreset('rosevinegar')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-pink-400 bg-pink-50 text-pink-700 hover:bg-pink-100 transition-colors">
+          🌹 一键选：吃菜 + 茶 + 玫瑰醋
+        </button>
+        <button onclick="applyPreset('december')" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors">
+          ❄️ 一键选：12月干季第一批
+        </button>
         <button onclick="clearBasket()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
           清空已选
         </button>
@@ -239,12 +245,10 @@
     function applyPreset(type) {
       basket.clear();
       const map = {
-        rosevinegar: ['fig', 'plum', 'osmanthus', 'lemon', 'elaeagnus', 'rose', 'rosemary', 'lavender', 'verbena', 'tmarigold', 'blueberry', 'lemongrass', 'perilla', 'thyme', 'mint', 'ginger', 'comfrey', 'strawberry', 'allium', 'chamomile', 'clover', 'nasturtium'],
-        tea: ['fig', 'osmanthus', 'lemon', 'rose', 'lavender', 'tmarigold', 'verbena', 'mint', 'perilla', 'chamomile', 'strawberry'],
-        kitchen: ['bay', 'pepper', 'lemon', 'tamarillo', 'rosemary', 'lemongrass', 'perilla', 'thyme', 'ginger', 'allium', 'basil'],
-        lazy: ['fig', 'plum', 'mulberry', 'tamarillo', 'elaeagnus', 'blueberry', 'lemongrass', 'perilla', 'comfrey', 'strawberry', 'clover']
+        rosevinegar: ['fig', 'mei', 'mulberry', 'osmanthus_g', 'osmanthus_s', 'elaeagnus', 'rose_crimson', 'rose_yunnan', 'rosemary', 'verbena', 'stevia', 'tmarigold', 'lemongrass', 'perilla', 'mint', 'fishmint', 'comfrey', 'cabbage', 'radish', 'favabean', 'garlic', 'scallion', 'strawberry', 'chamomile', 'clover'],
+        december: ['fig', 'mei', 'peach', 'persimmon', 'mulberry', 'pepper', 'osmanthus_g', 'elaeagnus', 'pomegranate', 'rose_crimson', 'rose_yunnan', 'rosemary', 'goji', 'favabean', 'garlic', 'leek', 'scallion', 'kale']
       };
-      map[type].forEach(id => basket.add(id));
+      (map[type] || []).forEach(id => basket.add(id));
       updateBasketBar();
       render();
     }
