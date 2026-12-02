@@ -25,15 +25,18 @@
     <!-- Top Header -->
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 class="text-lg font-bold">🌿 2m × 6m 食物森林 · 实时选苗画图器</h1>
-        <p class="text-xs text-[var(--muted-foreground)]">左边看你的种植床和每一层需要的棵数，右边点「+」选植物，选中的植物会实时画到左边的图上</p>
+        <h1 class="text-lg font-bold">🌿 大理本地化 · 2m × 6m 极省钱选苗画图器</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">优先本地高生命力物种 + 现挖/扦插 ¥0 起；标明「先锋/积累期」与「丰裕期」，避免错期招虫</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <span id="stage-ratio" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">
+          先锋/积累期：0%
+        </span>
         <span id="total-cost" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">
-          预估苗木种子：¥0
+          预估花费：¥0
         </span>
         <button onclick="autoFill()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
-          ✨ 一键填满「吃菜+茶+玫瑰醋」组合
+          ✨ 一键填满「大理极省钱本地版」
         </button>
         <button onclick="clearAll()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
           清空重选
@@ -80,11 +83,11 @@
   <script>
     // Slot definitions on 6.0m x 1.2m bed (matching her 3-row + outer-edge layout!)
     const quotas = {
-      blue:   { max: 5,  label: '🔵 蓝·顶层', color: '#2563eb', bg: '#eff6ff', desc: '中轴最高树 (需要 5 棵)' },
-      yellow: { max: 4,  label: '🟡 黄·灌木', color: '#ca8a04', bg: '#fefce8', desc: '中轴喜光灌木 (需要 4 棵)' },
-      green:  { max: 10, label: '🟢 绿·高冠', color: '#16a34a', bg: '#f0fdf4', desc: '两侧高冠与肥料树 (需要 10 棵)' },
-      red:    { max: 16, label: '🔴 红·香草', color: '#dc2626', bg: '#fef2f2', desc: '两侧低层香草/耐阴 (需要 16 棵)' },
-      veggie: { max: 38, label: '🌱 菜与种子', color: '#65a30d', bg: '#f7fee7', desc: '最外侧密植/撒播 (38+ 点位，共100+棵)' }
+      blue:   { max: 5,  label: '🔵 蓝·顶层', color: '#2563eb', bg: '#eff6ff', desc: '需要 5 棵（建议 2-3 永久 + 2-3 造覆盖物树）' },
+      yellow: { max: 4,  label: '🟡 黄·灌木', color: '#ca8a04', bg: '#fefce8', desc: '需要 4 棵（中轴喜光玫瑰/香草）' },
+      green:  { max: 10, label: '🟢 绿·高冠', color: '#16a34a', bg: '#f0fdf4', desc: '需要 10 棵（建议 4 永久 + 6 肥料/覆盖物树）' },
+      red:    { max: 16, label: '🔴 红·香草', color: '#dc2626', bg: '#fef2f2', desc: '需要 16 棵（两侧耐阴香草/块茎/造土）' },
+      veggie: { max: 38, label: '🌱 菜与种子', color: '#65a30d', bg: '#f7fee7', desc: '需要 38+ 点位（外侧密植/撒播，共100+棵）' }
     };
 
     // Exact coordinates (xm in [0, 1.2], ym in [0, 6.0]) for each category
@@ -105,91 +108,59 @@
       ])
     };
 
-    // Full 74-plant catalog matching the menu & guide 1-to-1!
+    // Dali Localized + Ultra-Budget Catalog (stage: 'pioneer' 先锋/积累期 vs 'abundance' 丰裕期)
     const catalog = [
-      // Blue (12 options, 5 slots)
-      { id: 'fig', layer: 'blue', name: '无花果', price: 15, note: '果树·极好活' },
-      { id: 'mei', layer: 'blue', name: '青梅', price: 18, note: '果树·泡梅子醋' },
-      { id: 'bayberry', layer: 'blue', name: '杨梅', price: 20, note: '果树·喜微酸' },
-      { id: 'peach', layer: 'blue', name: '脆桃 / 油桃', price: 18, note: '果树' },
-      { id: 'apple', layer: 'blue', name: '苹果（矮化）', price: 22, note: '果树·酿醋' },
-      { id: 'pear', layer: 'blue', name: '酥梨（矮化）', price: 20, note: '果树' },
-      { id: 'persimmon', layer: 'blue', name: '柿子', price: 18, note: '果树·冬落叶' },
-      { id: 'cherry', layer: 'blue', name: '甜樱桃', price: 25, note: '早春鲜果' },
-      { id: 'mulberry', layer: 'blue', name: '桑葚', price: 20, note: '果树+肥料' },
-      { id: 'bay', layer: 'blue', name: '月桂（香叶）', price: 20, note: '常绿香料' },
-      { id: 'pepper', layer: 'blue', name: '青花椒', price: 15, note: '香料·防虫' },
-      { id: 'walnut', layer: 'blue', name: '核桃 / 板栗', price: 25, note: '坚果(占空间)' },
+      // Blue (5 slots)
+      { id: 'fig', layer: 'blue', stage: 'pioneer', name: '无花果', price: 12, note: '🌱先锋｜皮实易活(扦插¥0)' },
+      { id: 'mei', layer: 'blue', stage: 'pioneer', name: '大理青梅', price: 15, note: '🌱积累｜本地适生·泡梅子醋' },
+      { id: 'mugua', layer: 'blue', stage: 'pioneer', name: '云南酸木瓜', price: 15, note: '🌱积累｜本地果·泡醋炖菜' },
+      { id: 'mulberry', layer: 'blue', stage: 'pioneer', name: '桑葚', price: 10, note: '♻️先锋｜耐重剪造覆盖物(扦插¥0)' },
+      { id: 'toon', layer: 'blue', stage: 'pioneer', name: '香椿', price: 12, note: '🌱积累｜春吃芽·落叶肥土' },
+      { id: 'pepper', layer: 'blue', stage: 'pioneer', name: '青花椒', price: 12, note: '🌱先锋｜放西侧抗风防虫' },
+      { id: 'persimmon', layer: 'blue', stage: 'abundance', name: '柿子 / 脆桃 / 梨 / 苹果', price: 18, note: '⚠️丰裕期｜建议养好土再种' },
 
-      // Yellow (14 options, 4 slots)
-      { id: 'rose_crimson', layer: 'yellow', name: '墨红玫瑰', price: 8, note: '泡玫瑰醋首选' },
-      { id: 'rose_yunnan', layer: 'yellow', name: '滇红玫瑰', price: 8, note: '云南花茶/花饼' },
-      { id: 'rose_damask', layer: 'yellow', name: '大马士革玫瑰', price: 25, note: '顶级香气' },
-      { id: 'rosemary', layer: 'yellow', name: '直立迷迭香', price: 10, note: '越剪越旺' },
-      { id: 'lavender', layer: 'yellow', name: '薰衣草', price: 15, note: '花茶/蜜源' },
-      { id: 'tmarigold', layer: 'yellow', name: '芳香万寿菊', price: 10, note: '泡茶/驱白粉虱' },
-      { id: 'verbena', layer: 'yellow', name: '柠檬马鞭草', price: 10, note: '夏日冰茶王牌' },
-      { id: 'stevia', layer: 'yellow', name: '甜叶菊', price: 8, note: '天然零卡甜' },
-      { id: 'blueberry', layer: 'yellow', name: '蓝莓', price: 20, note: '超级浆果' },
-      { id: 'raspberry', layer: 'yellow', name: '树莓', price: 15, note: '鲜吃/果醋' },
-      { id: 'blackberry', layer: 'yellow', name: '无刺黑莓', price: 15, note: '丰产浆果' },
-      { id: 'rosarox', layer: 'yellow', name: '刺梨', price: 12, note: '维C之王' },
-      { id: 'goji', layer: 'yellow', name: '枸杞', price: 5, note: '嫩叶菜+枸杞' },
-      { id: 'buddleja', layer: 'yellow', name: '大叶醉鱼草', price: 12, note: '吸引蜂蝶授粉' },
+      // Yellow (4 slots)
+      { id: 'rose_yunnan', layer: 'yellow', stage: 'pioneer', name: '滇红玫瑰', price: 6, note: '🌱积累｜最耐风晒·花茶/醋' },
+      { id: 'rose_crimson', layer: 'yellow', stage: 'pioneer', name: '墨红玫瑰', price: 6, note: '🌱积累｜宝石红玫瑰醋首选' },
+      { id: 'rosemary', layer: 'yellow', stage: 'pioneer', name: '直立迷迭香', price: 0, note: '🆓可扦插¥0｜抗西风越剪越旺' },
+      { id: 'tmarigold', layer: 'yellow', stage: 'pioneer', name: '芳香万寿菊', price: 8, note: '🌱先锋｜百香果茶+驱白粉虱' },
+      { id: 'rosarox', layer: 'yellow', stage: 'pioneer', name: '刺梨', price: 10, note: '🌱先锋｜云南野果·高维C' },
+      { id: 'goji', layer: 'yellow', stage: 'pioneer', name: '枸杞', price: 0, note: '🆓可扦插¥0｜吃嫩叶+枸杞' },
+      { id: 'blueberry', layer: 'yellow', stage: 'abundance', name: '蓝莓 / 树莓 / 大马士革玫瑰', price: 18, note: '⚠️丰裕期｜需厚松针/成熟土' },
 
-      // Green (14 options, 10 slots)
-      { id: 'osmanthus_g', layer: 'green', name: '桂花（金桂）', price: 25, note: '秋日花茶/蜜' },
-      { id: 'osmanthus_s', layer: 'green', name: '四季桂', price: 20, note: '四季零星开花' },
-      { id: 'lemon', layer: 'green', name: '香水 / 尤力克柠檬', price: 25, note: '果叶泡水' },
-      { id: 'citron', layer: 'green', name: '佛手 / 香橼', price: 25, note: '泡茶/闻香' },
-      { id: 'kumquat', layer: 'green', name: '金桔 / 柑橘', price: 22, note: '常绿结果' },
-      { id: 'pomegranate', layer: 'green', name: '石榴', price: 20, note: '耐旱果树' },
-      { id: 'tamarillo', layer: 'green', name: '树番茄', price: 15, note: '大理高产' },
-      { id: 'loquat', layer: 'green', name: '枇杷', price: 20, note: '常绿挡风' },
-      { id: 'elderberry', layer: 'green', name: '山楂 / 接骨木', price: 20, note: '花茶/果酱' },
-      { id: 'avocado', layer: 'green', name: '牛油果', price: 35, note: '避风微气候' },
-      { id: 'elaeagnus', layer: 'green', name: '羊奶果（胡颓子）', price: 12, note: '本地肥料树' },
-      { id: 'pigeonpea', layer: 'green', name: '木豆', price: 8, note: '0-4年肥料树' },
-      { id: 'alder', layer: 'green', name: '旱冬瓜（小苗）', price: 8, note: '强力造土肥料' },
-      { id: 'indigo', layer: 'green', name: '紫穗槐', price: 8, note: '深根肥料灌木' },
+      // Green (10 slots)
+      { id: 'elaeagnus', layer: 'green', stage: 'pioneer', name: '羊奶果（胡颓子）', price: 8, note: '♻️先锋｜本地固氮果·砍枝喂土' },
+      { id: 'pigeonpea', layer: 'green', stage: 'pioneer', name: '木豆', price: 2, note: '♻️先锋｜种子直播·造覆盖物' },
+      { id: 'alder', layer: 'green', stage: 'pioneer', name: '旱冬瓜（小苗）', price: 5, note: '♻️先锋｜云南最强造土树' },
+      { id: 'tamarillo', layer: 'green', stage: 'pioneer', name: '树番茄', price: 10, note: '🌱积累｜大理高产过渡小乔木' },
+      { id: 'osmanthus_g', layer: 'green', stage: 'abundance', name: '桂花（金桂 / 四季桂）', price: 18, note: '🌳积累-丰裕｜花茶·耐半阴' },
+      { id: 'lemon', layer: 'green', stage: 'abundance', name: '本地柠檬 / 佛手', price: 20, note: '⚠️丰裕期｜泡水配玫瑰醋' },
+      { id: 'pomegranate', layer: 'green', stage: 'pioneer', name: '石榴', price: 15, note: '🌱积累｜耐旱不挑土' },
 
-      // Red (16 options, 16 slots)
-      { id: 'lemongrass', layer: 'red', name: '柠檬香茅', price: 8, note: '泡茶+产覆盖物' },
-      { id: 'perilla', layer: 'red', name: '紫苏（红/绿）', price: 3, note: '自播·泡醋茶' },
-      { id: 'agastache', layer: 'red', name: '藿香', price: 2, note: '解暑茶+蜜源' },
-      { id: 'mint', layer: 'red', name: '薄荷（留兰香/胡椒）', price: 5, note: '泡茶·需控根' },
-      { id: 'lemonbalm', layer: 'red', name: '柠檬香蜂草', price: 6, note: '舒缓茶·控根' },
-      { id: 'thyme_creep', layer: 'red', name: '铺地百里香', price: 8, note: '外缘防草毯' },
-      { id: 'thyme_lemon', layer: 'red', name: '柠檬百里香', price: 10, note: '柠檬香·泡茶' },
-      { id: 'oregano', layer: 'red', name: '牛至', price: 10, note: '抗菌+招食蚜蝇' },
-      { id: 'marjoram', layer: 'red', name: '马郁兰', price: 10, note: '温和甜香' },
-      { id: 'sage', layer: 'red', name: '宽叶鼠尾草', price: 10, note: '护喉茶饮' },
-      { id: 'ginger', layer: 'red', name: '生姜', price: 5, note: '耐树荫块茎' },
-      { id: 'turmeric', layer: 'red', name: '姜黄', price: 6, note: '耐阴抗炎根' },
-      { id: 'taro', layer: 'red', name: '芋头 / 魔芋', price: 5, note: '林下主食' },
-      { id: 'fishmint', layer: 'red', name: '鱼腥草（折耳根）', price: 3, note: '耐阴凉拌菜' },
-      { id: 'comfrey', layer: 'red', name: '聚合草 Comfrey', price: 8, note: '造土充电宝' },
-      { id: 'mugwort', layer: 'red', name: '艾草 / 万寿菊', price: 5, note: '防线虫驱虫' },
+      // Red (16 slots)
+      { id: 'fishmint', layer: 'red', stage: 'pioneer', name: '鱼腥草（折耳根）', price: 0, note: '🆓路边现挖¥0｜耐阴凉拌菜' },
+      { id: 'plantain', layer: 'red', stage: 'pioneer', name: '车前草 / 蒲公英', price: 0, note: '🆓路边现挖¥0｜本地药食地被' },
+      { id: 'mugwort', layer: 'red', stage: 'pioneer', name: '艾草 / 万寿菊', price: 0, note: '🆓路边现挖¥0｜驱虫防线虫' },
+      { id: 'mint', layer: 'red', stage: 'pioneer', name: '薄荷（留兰香/胡椒）', price: 0, note: '🆓剪枝扦插¥0｜泡茶·须套盆' },
+      { id: 'perilla', layer: 'red', stage: 'pioneer', name: '紫苏 / 藿香', price: 2, note: '🌱先锋｜自播永生·泡醋茶' },
+      { id: 'lemongrass', layer: 'red', stage: 'pioneer', name: '柠檬香茅', price: 5, note: '♻️先锋｜泡茶+割草当覆盖物' },
+      { id: 'mahonia', layer: 'red', stage: 'pioneer', name: '十大功劳 / 刺五加', price: 5, note: '🌱积累｜本地林下草药' },
+      { id: 'ginger', layer: 'red', stage: 'pioneer', name: '生姜 / 姜黄 / 魔芋', price: 4, note: '🌱积累｜菜市场块茎·耐树荫' },
+      { id: 'comfrey', layer: 'red', stage: 'pioneer', name: '聚合草 Comfrey', price: 6, note: '♻️积累｜深根提矿物质喂果树' },
+      { id: 'thyme', layer: 'red', stage: 'abundance', name: '百里香 / 鼠尾草', price: 8, note: '⚠️怕雨季积水｜放最外侧高处' },
 
-      // Veggies & Seeds (18 options, 38 spot markers -> 100+ plants)
-      { id: 'strawberry', layer: 'veggie', name: '四季草莓', price: 3, note: '步道边鲜果地被' },
-      { id: 'garlic', layer: 'veggie', name: '大蒜 / 红葱头', price: 2, note: '炒菜+防虫保镖' },
-      { id: 'scallion', layer: 'veggie', name: '香葱 / 细香葱', price: 2, note: '天天剪着吃' },
-      { id: 'leek', layer: 'veggie', name: '韭菜', price: 2, note: '多年生循环剪' },
-      { id: 'basil', layer: 'veggie', name: '甜罗勒 / 九层塔', price: 2, note: '青酱/做菜' },
-      { id: 'parsley', layer: 'veggie', name: '欧芹 / 香菜', price: 2, note: '秋冬调味' },
-      { id: 'cabbage', layer: 'veggie', name: '大白菜 / 小白菜 / 上海青', price: 2, note: '日常吃菜主力' },
-      { id: 'radish', layer: 'veggie', name: '白萝卜 / 樱桃萝卜', price: 2, note: '吃菜+天然松土' },
-      { id: 'kale', layer: 'veggie', name: '羽衣甘蓝 / 芥菜', price: 2, note: '耐寒越冬' },
-      { id: 'greens', layer: 'veggie', name: '生菜 / 菠菜', price: 2, note: '耐阴快菜' },
-      { id: 'sweetpotato', layer: 'veggie', name: '红薯叶', price: 2, note: '夏秋铺地吃菜' },
-      { id: 'clover', layer: 'veggie', name: '白/红三叶草', price: 2, note: '活体绿肥毯' },
-      { id: 'alfalfa', layer: 'veggie', name: '紫花苜蓿', price: 2, note: '深根肥料草' },
-      { id: 'favabean', layer: 'veggie', name: '蚕豆 / 豌豆（豌豆尖）', price: 2, note: '12月必种·固氮' },
-      { id: 'chamomile', layer: 'veggie', name: '洋甘菊', price: 2, note: '助眠花茶' },
-      { id: 'fennel', layer: 'veggie', name: '茴香 / 莳萝', price: 2, note: '吃菜+招天敌' },
-      { id: 'borage', layer: 'veggie', name: '琉璃苣', price: 2, note: '蓝花诱蜂+肥料' },
-      { id: 'nasturtium', layer: 'veggie', name: '旱金莲 / 荞麦', price: 2, note: '诱饵护树+覆盖' }
+      // Veggies & Seeds (38 spot markers -> 100+ plants)
+      { id: 'favabean', layer: 'veggie', stage: 'pioneer', name: '蚕豆 / 豌豆（豌豆尖）', price: 2, note: '🌱先锋｜12月必种·固氮吃菜' },
+      { id: 'radish', layer: 'veggie', stage: 'pioneer', name: '白萝卜 / 樱桃萝卜', price: 2, note: '🌱先锋｜松土钻头·霜后甜' },
+      { id: 'cabbage', layer: 'veggie', stage: 'pioneer', name: '大白菜 / 小白菜 / 上海青', price: 2, note: '🌱积累｜日常吃菜主力' },
+      { id: 'kale', layer: 'veggie', stage: 'pioneer', name: '羽衣甘蓝 / 菠菜 / 生菜', price: 2, note: '🌱积累｜耐寒耐半阴' },
+      { id: 'allium', layer: 'veggie', stage: 'pioneer', name: '大蒜 / 香葱 / 韭菜', price: 2, note: '🌱积累｜炒菜+防虫保镖' },
+      { id: 'sesbania', layer: 'veggie', stage: 'pioneer', name: '田箐 / 猪屎豆', price: 2, note: '♻️先锋｜云南大田便宜绿肥' },
+      { id: 'buckwheat', layer: 'veggie', stage: 'pioneer', name: '荞麦 / 大麦', price: 2, note: '♻️先锋｜极速产覆盖物' },
+      { id: 'clover', layer: 'veggie', stage: 'pioneer', name: '白三叶草 / 紫花苜蓿', price: 2, note: '♻️先锋｜活体绿肥地被' },
+      { id: 'strawberry', layer: 'veggie', stage: 'pioneer', name: '四季草莓', price: 2, note: '🌱积累｜步道边鲜果地被' },
+      { id: 'sweetpotato', layer: 'veggie', stage: 'pioneer', name: '红薯叶', price: 0, note: '🆓红薯芽/插条¥0｜铺地' },
+      { id: 'chamomile', layer: 'veggie', stage: 'pioneer', name: '洋甘菊 / 香菜 / 茴香', price: 2, note: '🌱积累｜花茶+吃菜+招益虫' }
     ];
 
     // Counts per plant id
@@ -218,16 +189,16 @@
     function autoFill() {
       Object.keys(counts).forEach(k => counts[k] = 0);
       const preset = {
-        // Blue (5)
-        fig: 2, mei: 1, bay: 1, pepper: 1,
-        // Yellow (4)
-        rose_crimson: 2, rosemary: 1, verbena: 1,
-        // Green (10)
-        osmanthus_g: 2, lemon: 2, tamarillo: 2, elaeagnus: 2, pigeonpea: 2,
-        // Red (16)
-        lemongrass: 3, perilla: 3, thyme_creep: 3, mint: 2, ginger: 3, comfrey: 2,
-        // Veggies (38)
-        cabbage: 8, radish: 6, kale: 5, favabean: 5, allium: 5, strawberry: 4, clover: 3, chamomile: 2
+        // Blue (5: 3 permanent + 2 mulch/coppice)
+        fig: 1, mei: 1, pepper: 1, mulberry: 2,
+        // Yellow (4: local roses + free cuttings)
+        rose_yunnan: 1, rose_crimson: 1, rosemary: 1, tmarigold: 1,
+        // Green (10: 4 permanent + 6 local fertilizer/mulch)
+        osmanthus_g: 2, tamarillo: 2, elaeagnus: 3, pigeonpea: 3,
+        // Red (16: mostly ¥0 wild-dug/cuttings + local herbs)
+        fishmint: 3, plantain: 2, mugwort: 2, mint: 2, perilla: 3, lemongrass: 2, ginger: 2,
+        // Veggies (38: local winter greens + cheap green manure)
+        favabean: 6, radish: 6, cabbage: 6, kale: 4, allium: 4, buckwheat: 4, clover: 4, chamomile: 2, strawberry: 2
       };
       Object.entries(preset).forEach(([id, val]) => counts[id] = val);
       renderAll();
@@ -278,9 +249,14 @@
       }).join('');
 
       const totalCost = catalog.reduce((s, p) => s + counts[p.id] * p.price, 0);
-      document.getElementById('total-cost').textContent = `预估苗木种子：¥${totalCost}`;
+      const totalCount = catalog.reduce((s, p) => s + counts[p.id], 0);
+      const pioneerCount = catalog.filter(p => p.stage === 'pioneer').reduce((s, p) => s + counts[p.id], 0);
+      const pct = totalCount > 0 ? Math.round((pioneerCount / totalCount) * 100) : 0;
+
+      document.getElementById('stage-ratio').textContent = `先锋/积累期：${pct}% ${pct >= 80 ? '✓达标' : '(建议≥80%)'}`;
+      document.getElementById('total-cost').textContent = `预估花费：¥${totalCost}`;
       const mc = document.getElementById('mobile-cost');
-      if (mc) mc.textContent = `预估：¥${totalCost}`;
+      if (mc) mc.textContent = `预估：¥${totalCost} · 先锋${pct}%`;
     }
 
     function renderSVG() {
@@ -294,9 +270,11 @@
       const bedPx = 1.2 * scale;
       const pathPx = 0.8 * scale;
 
-      el('text', { x: 24, y: 24, fill: '#b91c1c', 'font-size': '11', 'font-weight': '700' }, svg).textContent = '西 West';
-      el('text', { x: ox + (bedPx + pathPx) / 2, y: 20, fill: '#374151', 'font-size': '11', 'font-weight': '600', 'text-anchor': 'middle' }, svg)
+      el('text', { x: ox + (bedPx + pathPx) / 2, y: 16, fill: '#374151', 'font-size': '11', 'font-weight': '600', 'text-anchor': 'middle' }, svg)
         .textContent = '1.2m 种植床 + 0.8m 步道（实时同步图）';
+      el('line', { x1: ox, y1: 28, x2: ox + bedPx + pathPx, y2: 28, stroke: '#b91c1c', 'stroke-width': 1.2 }, svg);
+      el('polygon', { points: `${ox + bedPx + pathPx},28 ${ox + bedPx + pathPx - 5},25 ${ox + bedPx + pathPx - 5},31`, fill: '#b91c1c' }, svg);
+      el('text', { x: ox + (bedPx + pathPx) / 2, y: 25, fill: '#b91c1c', 'font-size': '9.5', 'font-weight': '700', 'text-anchor': 'middle' }, svg).textContent = '西 West';
 
       // Grid 0.1m
       for (let x = 0; x <= 2.001; x += 0.1) {
