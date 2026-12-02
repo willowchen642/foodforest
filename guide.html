@@ -41,14 +41,12 @@
 
       <!-- View Switcher -->
       <div class="flex flex-wrap items-center gap-2 no-print">
-        <div class="inline-flex rounded-xl border border-[var(--border)] p-0.5 bg-[var(--background)]">
-          <button id="nav-guide" onclick="switchPage('guide')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
-            🌿 植物图鉴
-          </button>
-          <button id="nav-cal" onclick="switchPage('cal')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
-            📅 大理四季日历
-          </button>
-        </div>
+        <a href="index.html" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
+          ← 首页
+        </a>
+        <a href="calendar.html" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700">
+          📅 查看四季种植日历
+        </a>
         <button onclick="clearBasket()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
           清空已选
         </button>

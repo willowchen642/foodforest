@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大理四季种植 & 采摘日历</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased p-4 md:p-6">
+  <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Top Nav -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <a href="index.html" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-medium text-slate-700 hover:bg-slate-100">
+        ← 返回工具箱首页
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="guide.html" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-medium text-slate-700 hover:bg-slate-100">🌿 植物图鉴</a>
+        <a href="planner.html" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700">🎨 选苗画图器</a>
+      </div>
+    </div>
+
+    <!-- Main Calendar Card -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 md:p-6 space-y-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-extrabold">📅 大理 12 个月种植 & 采摘日历（海拔 ~2000m 露地适用）</h1>
+          <p class="text-xs text-slate-500 mt-1">
+            <span class="inline-block w-3 h-2.5 rounded-sm bg-emerald-500 align-middle mr-1"></span> 播种 / 定植期 &nbsp;&nbsp;
+            <span class="inline-block w-3 h-2.5 rounded-sm bg-amber-500 align-middle mr-1"></span> 采摘 / 收获期 &nbsp;&nbsp;
+            <span class="inline-block w-3 h-2.5 rounded-sm bg-teal-500 align-middle mr-1"></span> 既可种又可采 &nbsp;&nbsp;
+            （高亮列为本月：<strong>12 月·干季</strong>）
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button onclick="setCalFilter('all')" id="cf-all" class="px-3 py-1.5 rounded-full font-semibold bg-emerald-600 text-white">全部</button>
+          <button onclick="setCalFilter('dec')" id="cf-dec" class="px-3 py-1.5 rounded-full font-medium border border-slate-200 text-slate-600 hover:bg-slate-50">❄️ 12月干季可做</button>
+          <button onclick="setCalFilter('veg')" id="cf-veg" class="px-3 py-1.5 rounded-full font-medium border border-slate-200 text-slate-600 hover:bg-slate-50">🥬 家常蔬菜</button>
+          <button onclick="setCalFilter('tea')" id="cf-tea" class="px-3 py-1.5 rounded-full font-medium border border-slate-200 text-slate-600 hover:bg-slate-50">🌹 茶果玫瑰醋</button>
+        </div>
+      </div>
+
+      <!-- Dry Season Tip Banner -->
+      <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
+        <strong>☀️ 大理干季提醒（12月–次年4月少雨）：</strong> 12月最省水的是定植<strong>落叶休眠果树/玫瑰</strong>、耐旱香草（迷迭香/枸杞/羊奶果）以及<strong>蚕豆、豌豆、大蒜、韭菜</strong>；喜湿小种子（三叶草/小白菜/木豆/生姜/鱼腥草）如果不想天天浇水，建议等明年 <strong>4–6 月雨季前</strong>再播！
+      </div>
+
+      <div class="hidden md:block overflow-x-auto">
+        <table id="cal-table" class="w-full text-xs border-collapse"></table>
+      </div>
+      <div id="cal-mobile" class="md:hidden space-y-2.5"></div>
+    </div>
+  </div>
+
+  <script>
+    let calFilter = 'all';
+    const currentMonth = 12;
+
+    const calRows = [
+      { name: '白萝卜 / 樱桃萝卜', cat: 'veg', p: [3,4,8,9,10,12], h: [1,2,4,5,10,11,12], note: '秋播60-80天最甜；12月也可播(出苗稍慢)' },
+      { name: '大白菜 / 小白菜 / 上海青', cat: 'veg', p: [3,4,5,8,9,10,12], h: [1,4,5,6,10,11,12], note: '秋播最稳；12月买小苗移栽+厚覆盖可越冬' },
+      { name: '羽衣甘蓝 / 芥蓝 / 菠菜', cat: 'veg', p: [3,4,9,10,11,12], h: [1,2,3,4,5,11,12], note: '耐寒露地越冬，吃整个冬春' },
+      { name: '蚕豆 / 豌豆（豌豆尖）', cat: 'veg', p: [10,11,12], h: [1,2,3,4,5,12], note: '12月可播！40天掐豌豆尖，春收豆' },
+      { name: '大蒜 / 香葱 / 韭菜 / 香菜', cat: 'veg', p: [9,10,11,12], h: [1,2,3,4,5,6,7,8,9,10,11,12], note: '香葱韭菜全年循环剪，大蒜防虫' },
+      { name: '红薯叶', cat: 'veg', p: [4,5,6], h: [6,7,8,9,10], note: '插条40天剪嫩尖清炒，铺地防草' },
+      { name: '四季豆 / 番茄 / 辣椒', cat: 'veg', p: [3,4,5], h: [6,7,8,9,10], note: '趁前2-3年树小阳光足种' },
+      { name: '生姜 / 姜黄 / 芋头 / 鱼腥草', cat: 'veg', p: [3,4], h: [10,11,12], note: '塞在树荫下，秋冬挖地下块茎' },
+
+      { name: '墨红 / 滇红玫瑰（做醋/茶）', cat: 'tea', p: [1,2,3,11,12], h: [4,5,6,9,10,11], note: '4-6月爆花做玫瑰醋最佳！12月可定植' },
+      { name: '香草茶（马鞭草/香茅/薄荷/迷迭香）', cat: 'tea', p: [3,4,5,9,10,12], h: [4,5,6,7,8,9,10,11], note: '迷迭香12月可种；9-10月晒干存茶' },
+      { name: '洋甘菊（花茶/植物医生）', cat: 'tea', p: [3,4,9,10], h: [4,5,6,7], note: '撒播自播，花朵晒干泡助眠茶' },
+      { name: '四季草莓', cat: 'tea', p: [3,4,9,10,11], h: [4,5,6,7,8,9,10], note: '步道边常绿地被，边走边摘' },
+      { name: '青梅 / 酸木瓜（果醋）', cat: 'tea', p: [1,2,12], h: [4,5,9,10], note: '12月冬季休眠期定植果树成活率最高' },
+      { name: '蓝莓 / 树莓 / 刺梨', cat: 'tea', p: [1,2,11,12], h: [5,6,7,8,9], note: '树莓秋果可延至9-10月' },
+      { name: '无花果（鲜吃/果醋）', cat: 'tea', p: [1,2,11,12], h: [7,8,9,10,11], note: '夏秋果极甜，几乎不生虫' },
+      { name: '桂花（金桂 / 四季桂）', cat: 'tea', p: [1,2,3,11,12], h: [1,2,9,10,11,12], note: '金桂9-10月，四季桂秋冬零星开' },
+      { name: '柠檬', cat: 'tea', p: [2,3,4,10,11], h: [1,2,3,10,11,12], note: '秋冬春挂果，泡水配玫瑰醋' }
+    ];
+
+    function setCalFilter(f) {
+      calFilter = f;
+      ['all', 'dec', 'veg', 'tea'].forEach(id => {
+        const b = document.getElementById('cf-' + id);
+        b.className = id === f
+          ? 'px-3 py-1.5 rounded-full font-semibold bg-emerald-600 text-white'
+          : 'px-3 py-1.5 rounded-full font-medium border border-slate-200 text-slate-600 hover:bg-slate-50';
+      });
+      renderCal();
+    }
+
+    function renderCal() {
+      const table = document.getElementById('cal-table');
+      const mobile = document.getElementById('cal-mobile');
+      const seasons = ['冬·干', '冬·干', '春·干', '春·干', '春·暖', '夏·雨', '夏·雨', '夏·雨', '秋·雨尾', '秋·晴', '秋·霜', '冬·干'];
+
+      const filteredRows = calRows.filter(r => {
+        if (calFilter === 'veg' && r.cat !== 'veg') return false;
+        if (calFilter === 'tea' && r.cat !== 'tea') return false;
+        if (calFilter === 'dec' && !r.p.includes(12) && !r.h.includes(12)) return false;
+        return true;
+      });
+
+      let html = `
+        <thead>
+          <tr class="border-b border-slate-200 text-slate-500">
+            <th class="text-left py-2 pr-3 font-semibold w-48">作物名称</th>
+            ${Array.from({ length: 12 }, (_, i) => {
+              const m = i + 1;
+              const isCur = m === currentMonth;
+              return `<th class="text-center py-1.5 px-0.5 whitespace-nowrap ${isCur ? 'bg-sky-500/15 text-sky-700 rounded-t-md font-bold' : ''}">
+                <div>${m}月</div>
+                <div class="text-[9px] font-normal opacity-80">${seasons[i]}</div>
+              </th>`;
+            }).join('')}
+            <th class="text-left py-2 pl-3 font-semibold">采摘 & 种植贴士</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+      `;
+
+      filteredRows.forEach(r => {
+        html += `<tr class="hover:bg-slate-50">
+          <td class="py-2 pr-3 font-semibold text-slate-800">${r.cat === 'veg' ? '🥬 ' : '🌹 '}${r.name}</td>
+          ${Array.from({ length: 12 }, (_, i) => {
+            const m = i + 1;
+            const isP = r.p.includes(m);
+            const isH = r.h.includes(m);
+            const isCur = m === currentMonth;
+            let cell = '';
+            if (isP && isH) cell = `<div class="h-5 px-1 rounded bg-teal-500 text-white text-[9px] flex items-center justify-center font-semibold whitespace-nowrap">种/收</div>`;
+            else if (isP) cell = `<div class="h-5 px-1 rounded bg-emerald-500 text-white text-[9px] flex items-center justify-center font-semibold whitespace-nowrap">种</div>`;
+            else if (isH) cell = `<div class="h-5 px-1 rounded bg-amber-500 text-white text-[9px] flex items-center justify-center font-semibold whitespace-nowrap">收</div>`;
+            return `<td class="p-0.5 text-center ${isCur ? 'bg-sky-500/10' : ''}">${cell}</td>`;
+          }).join('')}
+          <td class="py-2 pl-3 text-[11px] text-slate-500">${r.note}</td>
+        </tr>`;
+      });
+      html += `</tbody>`;
+      table.innerHTML = html;
+
+      mobile.innerHTML = filteredRows.map(r => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+          <div class="font-bold text-xs text-slate-900">${r.cat === 'veg' ? '🥬 ' : '🌹 '}${r.name}</div>
+          <div class="text-[11px] text-slate-600">${r.note}</div>
+          <div class="grid grid-cols-6 gap-1 pt-1">
+            ${Array.from({ length: 12 }, (_, i) => {
+              const m = i + 1;
+              const isP = r.p.includes(m);
+              const isH = r.h.includes(m);
+              const isCur = m === currentMonth;
+              let cls = 'bg-white text-slate-500 border border-slate-200';
+              let lbl = `${m}月`;
+              if (isP && isH) { cls = 'bg-teal-500 text-white font-semibold'; lbl = `${m}·双`; }
+              else if (isP) { cls = 'bg-emerald-500 text-white font-semibold'; lbl = `${m}·种`; }
+              else if (isH) { cls = 'bg-amber-500 text-white font-semibold'; lbl = `${m}·收`; }
+              return `<div class="py-1 rounded text-center text-[10px] ${cls} ${isCur ? 'ring-2 ring-sky-500' : ''}">${lbl}</div>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    renderCal();
+  </script>
+</body>
+</html>
