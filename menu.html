@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-border: #e2e8f0;
+  --border: #e2e8f0;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted-foreground: #64748b;
+}
+</style>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 md:p-6">
+  <div class="max-w-4xl mx-auto space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-lg px-4 py-2.5">
+      <div>
+        <div class="text-sm font-bold">大理食物森林 · 完整选苗点菜单（共 74 项全备选）</div>
+        <div class="text-xs text-[var(--muted-foreground)]">分类留白清晰、不拥挤；点击右侧导出高清 PNG 发给苗圃直接打 ✓</div>
+      </div>
+      <button onclick="downloadPNG()" class="px-3.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition-opacity">
+        下载高清 PNG 点菜单
+      </button>
+    </div>
+
+    <div class="rounded-xl border border-[var(--border)] bg-white p-2 shadow-sm">
+      <svg id="menu" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 710" class="w-full h-auto block select-none bg-white"></svg>
+    </div>
+  </div>
+
+  <script>
+    const svg = document.getElementById('menu');
+
+    function el(tag, attrs, parent) {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+
+    function draw() {
+      svg.innerHTML = '';
+      el('rect', { x: 0, y: 0, width: 820, height: 710, fill: '#ffffff' }, svg);
+      el('rect', { x: 14, y: 14, width: 792, height: 682, rx: 12, fill: '#ffffff', stroke: '#e5e7eb', 'stroke-width': 1.2 }, svg);
+
+      // Header
+      el('text', { x: 34, y: 45, fill: '#111827', 'font-size': '18', 'font-weight': '800' }, svg)
+        .textContent = '大理食物森林 · 苗圃选苗点菜单（全备选）';
+      el('text', { x: 34, y: 65, fill: '#6b7280', 'font-size': '11.5' }, svg)
+        .textContent = '请苗圃老板在有现货的品种前 □ 打 ✓（可顺便标出：杯苗 / 地苗 / 高度 / 单价）';
+      el('text', { x: 786, y: 45, fill: '#9ca3af', 'font-size': '11', 'text-anchor': 'end' }, svg)
+        .textContent = '共 74 项 · 大理适生';
+      el('line', { x1: 32, y1: 78, x2: 788, y2: 78, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+
+      const cards = [
+        // Row 1 Left: Blue (12 items -> 2 cols x 6 rows)
+        {
+          x: 32, y: 94, w: 368, h: 192, cols: 2,
+          color: '#2563eb', bg: '#eff6ff', title: '蓝 · 顶层大树 Canopy（12 项）',
+          items: [
+            ['无花果', '果树'], ['青梅', '果树'],
+            ['杨梅', '果树'], ['脆桃 / 油桃', '果树'],
+            ['苹果（矮化）', '果树'], ['酥梨（矮化）', '果树'],
+            ['柿子', '果树'], ['甜樱桃', '果树'],
+            ['桑葚', '果树'], ['月桂（香叶）', '香料'],
+            ['青花椒', '香料'], ['核桃 / 板栗', '坚果']
+          ]
+        },
+        // Row 1 Right: Green (14 items -> 2 cols x 7 rows)
+        {
+          x: 420, y: 94, w: 368, h: 216, cols: 2,
+          color: '#16a34a', bg: '#f0fdf4', title: '绿 · 高冠乔木 & 肥料树（14 项）',
+          items: [
+            ['桂花（金桂）', '花茶'], ['四季桂', '花茶'],
+            ['香水/尤力克柠檬', '果叶'], ['佛手 / 香橼', '果树'],
+            ['金桔 / 柑橘', '果树'], ['石榴', '果树'],
+            ['树番茄', '果树'], ['枇杷', '果树'],
+            ['山楂 / 接骨木', '果树'], ['牛油果', '避风'],
+            ['羊奶果（胡颓子）', '肥料'], ['木豆', '肥料'],
+            ['旱冬瓜（小苗）', '肥料'], ['紫穗槐', '肥料']
+          ]
+        },
+        // Row 2 Left: Yellow (14 items -> 2 cols x 7 rows)
+        {
+          x: 32, y: 304, w: 368, h: 216, cols: 2,
+          color: '#ca8a04', bg: '#fefce8', title: '黄 · 灌木与花 Shrub（14 项）',
+          items: [
+            ['墨红玫瑰', '食用'], ['滇红玫瑰', '食用'],
+            ['大马士革玫瑰', '食用'], ['直立迷迭香', '香料'],
+            ['薰衣草', '香草'], ['芳香万寿菊', '驱虫'],
+            ['柠檬马鞭草', '花茶'], ['甜叶菊', '茶饮'],
+            ['蓝莓', '浆果'], ['树莓', '浆果'],
+            ['无刺黑莓', '浆果'], ['刺梨', '浆果'],
+            ['枸杞', '浆果'], ['大叶醉鱼草', '蜜源']
+          ]
+        },
+        // Row 2 Right: Red (16 items -> 2 cols x 8 rows)
+        {
+          x: 420, y: 328, w: 368, h: 240, cols: 2,
+          color: '#dc2626', bg: '#fef2f2', title: '红 · 香草与耐阴草本（16 项）',
+          items: [
+            ['柠檬香茅', '茶/覆盖'], ['紫苏（红/绿）', '调味'],
+            ['藿香', '茶/蜜源'], ['薄荷（留兰/胡椒）', '控根'],
+            ['柠檬香蜂草', '控根'], ['铺地百里香', '耐旱'],
+            ['柠檬百里香', '耐旱'], ['牛至', '西餐'],
+            ['马郁兰', '西餐'], ['宽叶鼠尾草', '西餐'],
+            ['生姜', '耐阴'], ['姜黄', '耐阴'],
+            ['芋头 / 魔芋', '耐阴'], ['鱼腥草', '耐阴'],
+            ['聚合草 Comfrey', '造土'], ['艾草 / 万寿菊', '驱虫']
+          ]
+        },
+        // Row 3 Full Width: Veggies & Seeds (18 items -> 3 cols x 6 rows)
+        {
+          x: 32, y: 538, w: 756, h: 146, cols: 3,
+          color: '#65a30d', bg: '#f7fee7', title: '菜、地被与撒播种子（18 项 · 铺满空隙）',
+          items: [
+            ['四季草莓', '地被'], ['大蒜 / 红葱头', '防虫'], ['香葱 / 细香葱', '边沿'],
+            ['韭菜', '边沿'], ['甜罗勒 / 九层塔', '调味'], ['欧芹 / 香菜', '调味'],
+            ['羽衣甘蓝', '越冬'], ['萝卜 / 樱桃萝卜', '松土'], ['芥菜 / 芝麻菜', '快菜'],
+            ['生菜 / 菠菜', '耐阴'], ['红薯叶', '铺地'], ['白/红三叶草', '肥料'],
+            ['紫花苜蓿', '肥料'], ['蚕豆 / 豌豆', '秋冬'], ['洋甘菊', '花茶'],
+            ['茴香 / 莳萝', '招天敌'], ['琉璃苣', '诱蜂'], ['旱金莲 / 荞麦', '覆盖']
+          ]
+        }
+      ];
+
+      // Adjust Row 2 Right y slightly to align neatly or keep spacious! Let's align cleanly:
+      // Wait: Blue ends at 94+192 = 286. Yellow starts at 304, ends at 520.
+      // Green ends at 94+216 = 310. Red starts at 328, ends at 568.
+      // Bottom full-width card overlaps 538 if Red ends at 568! Good catch!!
+      // Let's fix Y positions cleanly so there's 18px gap everywhere:
+      // Total height -> 745px! Let's update viewBox to 820 x 755 and place Bottom card at y = 584!
+    }
+
+    function drawClean() {
+      svg.setAttribute('viewBox', '0 0 820 755');
+      svg.innerHTML = '';
+      el('rect', { x: 0, y: 0, width: 820, height: 755, fill: '#ffffff' }, svg);
+      el('rect', { x: 14, y: 14, width: 792, height: 727, rx: 12, fill: '#ffffff', stroke: '#e5e7eb', 'stroke-width': 1.2 }, svg);
+
+      // Header
+      el('text', { x: 34, y: 45, fill: '#111827', 'font-size': '18', 'font-weight': '800' }, svg)
+        .textContent = '大理食物森林 · 苗圃选苗点菜单（全备选）';
+      el('text', { x: 34, y: 65, fill: '#6b7280', 'font-size': '11.5' }, svg)
+        .textContent = '请苗圃在有现货的品种前 □ 打 ✓（可顺便标出：杯苗 / 地苗 / 高度 / 单价）';
+      el('text', { x: 786, y: 45, fill: '#9ca3af', 'font-size': '11', 'text-anchor': 'end' }, svg)
+        .textContent = '共 74 项 · 大理适生';
+      el('line', { x1: 32, y1: 78, x2: 788, y2: 78, stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+
+      const cards = [
+        {
+          x: 32, y: 94, w: 368, h: 192, cols: 2,
+          color: '#2563eb', bg: '#eff6ff', title: '蓝 · 顶层大树 Canopy（12 项）',
+          items: [
+            ['无花果', '果树'], ['青梅', '果树'],
+            ['杨梅', '果树'], ['脆桃 / 油桃', '果树'],
+            ['苹果（矮化）', '果树'], ['酥梨（矮化）', '果树'],
+            ['柿子', '果树'], ['甜樱桃', '果树'],
+            ['桑葚', '果树'], ['月桂（香叶）', '香料'],
+            ['青花椒', '香料'], ['核桃 / 板栗', '坚果']
+          ]
+        },
+        {
+          x: 420, y: 94, w: 368, h: 216, cols: 2,
+          color: '#16a34a', bg: '#f0fdf4', title: '绿 · 高冠乔木 & 肥料树（14 项）',
+          items: [
+            ['桂花（金桂）', '花茶'], ['四季桂', '花茶'],
+            ['香水/尤力克柠檬', '果叶'], ['佛手 / 香橼', '果树'],
+            ['金桔 / 柑橘', '果树'], ['石榴', '果树'],
+            ['树番茄', '果树'], ['枇杷', '果树'],
+            ['山楂 / 接骨木', '果树'], ['牛油果', '避风'],
+            ['羊奶果（胡颓子）', '肥料'], ['木豆', '肥料'],
+            ['旱冬瓜（小苗）', '肥料'], ['紫穗槐', '肥料']
+          ]
+        },
+        {
+          x: 32, y: 306, w: 368, h: 216, cols: 2,
+          color: '#ca8a04', bg: '#fefce8', title: '黄 · 灌木与花 Shrub（14 项）',
+          items: [
+            ['墨红玫瑰', '食用'], ['滇红玫瑰', '食用'],
+            ['大马士革玫瑰', '食用'], ['直立迷迭香', '香料'],
+            ['薰衣草', '香草'], ['芳香万寿菊', '驱虫'],
+            ['柠檬马鞭草', '花茶'], ['甜叶菊', '茶饮'],
+            ['蓝莓', '浆果'], ['树莓', '浆果'],
+            ['无刺黑莓', '浆果'], ['刺梨', '浆果'],
+            ['枸杞', '浆果'], ['大叶醉鱼草', '蜜源']
+          ]
+        },
+        {
+          x: 420, y: 330, w: 368, h: 238, cols: 2,
+          color: '#dc2626', bg: '#fef2f2', title: '红 · 香草与耐阴草本（16 项）',
+          items: [
+            ['柠檬香茅', '茶/覆盖'], ['紫苏（红/绿）', '调味'],
+            ['藿香', '茶/蜜源'], ['薄荷（留兰/胡椒）', '控根'],
+            ['柠檬香蜂草', '控根'], ['铺地百里香', '耐旱'],
+            ['柠檬百里香', '耐旱'], ['牛至', '西餐'],
+            ['马郁兰', '西餐'], ['宽叶鼠尾草', '西餐'],
+            ['生姜', '耐阴'], ['姜黄', '耐阴'],
+            ['芋头 / 魔芋', '耐阴'], ['鱼腥草', '耐阴'],
+            ['聚合草 Comfrey', '造土'], ['艾草 / 万寿菊', '驱虫']
+          ]
+        },
+        {
+          x: 32, y: 586, w: 756, h: 140, cols: 3,
+          color: '#65a30d', bg: '#f7fee7', title: '菜、地被与撒播种子（18 项 · 铺满空隙）',
+          items: [
+            ['四季草莓', '地被'], ['大蒜 / 红葱头', '防虫'], ['香葱 / 细香葱', '边沿'],
+            ['韭菜', '边沿'], ['甜罗勒 / 九层塔', '调味'], ['欧芹 / 香菜', '调味'],
+            ['大白菜 / 小白菜 / 上海青', '家常菜'], ['白萝卜 / 樱桃萝卜', '松土'], ['羽衣甘蓝 / 芥菜', '越冬'],
+            ['生菜 / 菠菜', '耐阴'], ['红薯叶', '铺地'], ['白/红三叶草', '肥料'],
+            ['紫花苜蓿', '肥料'], ['蚕豆 / 豌豆', '秋冬'], ['洋甘菊', '花茶'],
+            ['茴香 / 莳萝', '招天敌'], ['琉璃苣', '诱蜂'], ['旱金莲 / 荞麦', '覆盖']
+          ]
+        }
+      ];
+
+      cards.forEach(c => {
+        el('rect', { x: c.x, y: c.y, width: c.w, height: c.h, rx: 8, fill: '#ffffff', stroke: '#e5e7eb', 'stroke-width': 1 }, svg);
+        el('rect', { x: c.x, y: c.y, width: c.w, height: 28, rx: 8, fill: c.color }, svg);
+        el('rect', { x: c.x, y: c.y + 18, width: c.w, height: 10, fill: c.color }, svg);
+        el('text', { x: c.x + 14, y: c.y + 18, fill: '#ffffff', 'font-size': '12', 'font-weight': '700' }, svg).textContent = c.title;
+
+        const cols = c.cols || 2;
+        const startY = c.y + 48;
+        const rowH = c.cols === 3 ? 19 : 23;
+        const colW = (c.w - 24) / cols;
+
+        c.items.forEach(([name, tag], idx) => {
+          const colIdx = idx % cols;
+          const rowIdx = Math.floor(idx / cols);
+          const ix = c.x + 14 + colIdx * colW;
+          const iy = startY + rowIdx * rowH;
+
+          el('rect', { x: ix, y: iy - 9.5, width: 10.5, height: 10.5, rx: 2, fill: c.bg, stroke: c.color, 'stroke-width': 1.1 }, svg);
+          el('text', { x: ix + 15, y: iy, fill: '#1f2937', 'font-size': '11', 'font-weight': '600' }, svg).textContent = name;
+          el('text', { x: ix + colW - 10, y: iy, fill: '#9ca3af', 'font-size': '9.5', 'text-anchor': 'end' }, svg).textContent = tag;
+        });
+      });
+    }
+
+    function downloadPNG() {
+      const xml = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1640;
+        canvas.height = 1510;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = 'dali_food_forest_full_menu.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+
+    drawClean();
+  </script>
+</body>
+</html>

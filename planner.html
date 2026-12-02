@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-border: #e2e8f0;
+  --border: #e2e8f0;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted-foreground: #64748b;
+}
+</style>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 md:p-5">
+  <div class="max-w-7xl mx-auto space-y-3">
+
+    <!-- Top Header -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-bold">🌿 2m × 6m 食物森林 · 实时选苗画图器</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">左边看你的种植床和每一层需要的棵数，右边点「+」选植物，选中的植物会实时画到左边的图上</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="total-cost" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400">
+          预估苗木种子：¥0
+        </span>
+        <button onclick="autoFill()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+          ✨ 一键填满「吃菜+茶+玫瑰醋」组合
+        </button>
+        <button onclick="clearAll()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
+          清空重选
+        </button>
+      </div>
+    </div>
+
+    <!-- Sticky Mobile Quota + Cost Bar (always visible while scrolling on phone!) -->
+    <div class="sticky top-0 z-30 bg-[var(--card)]/95 backdrop-blur border border-[var(--border)] rounded-xl px-3 py-2 shadow-sm space-y-1.5">
+      <div class="grid grid-cols-5 gap-1 text-[10px] sm:text-xs" id="quota-bar"></div>
+      <div class="flex items-center justify-between gap-2 text-xs lg:hidden">
+        <span id="mobile-cost" class="font-semibold text-amber-600">预估：¥0</span>
+        <button onclick="document.getElementById('drawing-box').scrollIntoView({behavior:'smooth'})" class="px-2.5 py-1 rounded-md bg-[var(--secondary)] font-semibold">
+          👀 回到图纸
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Split Layout: Left = Drawing & Quotas, Right = Selector -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT: Live Drawing (6 cols on lg) -->
+      <div id="drawing-box" class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 sm:p-4 space-y-3 lg:sticky lg:top-20">
+        <!-- Live SVG Drawing -->
+        <div class="rounded-lg border border-[var(--border)] bg-white p-1.5 sm:p-2">
+          <svg id="bed-svg" viewBox="0 0 560 440" class="w-full h-auto block select-none bg-white"></svg>
+        </div>
+
+        <!-- Inspector / Selected Summary -->
+        <div id="hover-info" class="text-xs text-[var(--muted-foreground)] bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <span>💡 虚线圆 = 空位，实心彩色圆 = 已选植物</span>
+          <button onclick="copyList()" class="shrink-0 px-3 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+            复制清单
+          </button>
+        </div>
+      </div>
+
+      <!-- RIGHT: Plant Selector with Collapsible Accordions (6 cols on lg) -->
+      <div class="lg:col-span-6 space-y-2.5" id="selector-panel"></div>
+
+    </div>
+  </div>
+
+  <script>
+    // Slot definitions on 6.0m x 1.2m bed (matching her 3-row + outer-edge layout!)
+    const quotas = {
+      blue:   { max: 5,  label: '🔵 蓝·顶层', color: '#2563eb', bg: '#eff6ff', desc: '中轴最高树 (需要 5 棵)' },
+      yellow: { max: 4,  label: '🟡 黄·灌木', color: '#ca8a04', bg: '#fefce8', desc: '中轴喜光灌木 (需要 4 棵)' },
+      green:  { max: 10, label: '🟢 绿·高冠', color: '#16a34a', bg: '#f0fdf4', desc: '两侧高冠与肥料树 (需要 10 棵)' },
+      red:    { max: 16, label: '🔴 红·香草', color: '#dc2626', bg: '#fef2f2', desc: '两侧低层香草/耐阴 (需要 16 棵)' },
+      veggie: { max: 38, label: '🌱 菜与种子', color: '#65a30d', bg: '#f7fee7', desc: '最外侧密植/撒播 (38+ 点位，共100+棵)' }
+    };
+
+    // Exact coordinates (xm in [0, 1.2], ym in [0, 6.0]) for each category
+    const slotCoords = {
+      blue:   [0.45, 1.725, 3.0, 4.275, 5.55].map(ym => ({ xm: 0.60, ym, r: 0.155 })),
+      yellow: [1.0875, 2.3625, 3.6375, 4.9125].map(ym => ({ xm: 0.60, ym, r: 0.095 })),
+      green:  [0.45, 1.725, 3.0, 4.275, 5.55].flatMap(ym => [
+        { xm: 0.33, ym, r: 0.115 },
+        { xm: 0.87, ym, r: 0.115 }
+      ]),
+      red:    [0.92, 1.25, 2.20, 2.53, 3.47, 3.80, 4.75, 5.08].flatMap(ym => [
+        { xm: 0.33, ym, r: 0.062 },
+        { xm: 0.87, ym, r: 0.062 }
+      ]),
+      veggie: Array.from({ length: 19 }, (_, i) => 0.30 + i * 0.30).flatMap((ym, i) => [
+        { xm: 0.11, ym, r: i % 2 === 0 ? 0.065 : 0.045 },
+        { xm: 1.09, ym, r: i % 2 === 0 ? 0.065 : 0.045 }
+      ])
+    };
+
+    // Full 74-plant catalog matching the menu & guide 1-to-1!
+    const catalog = [
+      // Blue (12 options, 5 slots)
+      { id: 'fig', layer: 'blue', name: '无花果', price: 15, note: '果树·极好活' },
+      { id: 'mei', layer: 'blue', name: '青梅', price: 18, note: '果树·泡梅子醋' },
+      { id: 'bayberry', layer: 'blue', name: '杨梅', price: 20, note: '果树·喜微酸' },
+      { id: 'peach', layer: 'blue', name: '脆桃 / 油桃', price: 18, note: '果树' },
+      { id: 'apple', layer: 'blue', name: '苹果（矮化）', price: 22, note: '果树·酿醋' },
+      { id: 'pear', layer: 'blue', name: '酥梨（矮化）', price: 20, note: '果树' },
+      { id: 'persimmon', layer: 'blue', name: '柿子', price: 18, note: '果树·冬落叶' },
+      { id: 'cherry', layer: 'blue', name: '甜樱桃', price: 25, note: '早春鲜果' },
+      { id: 'mulberry', layer: 'blue', name: '桑葚', price: 20, note: '果树+肥料' },
+      { id: 'bay', layer: 'blue', name: '月桂（香叶）', price: 20, note: '常绿香料' },
+      { id: 'pepper', layer: 'blue', name: '青花椒', price: 15, note: '香料·防虫' },
+      { id: 'walnut', layer: 'blue', name: '核桃 / 板栗', price: 25, note: '坚果(占空间)' },
+
+      // Yellow (14 options, 4 slots)
+      { id: 'rose_crimson', layer: 'yellow', name: '墨红玫瑰', price: 8, note: '泡玫瑰醋首选' },
+      { id: 'rose_yunnan', layer: 'yellow', name: '滇红玫瑰', price: 8, note: '云南花茶/花饼' },
+      { id: 'rose_damask', layer: 'yellow', name: '大马士革玫瑰', price: 25, note: '顶级香气' },
+      { id: 'rosemary', layer: 'yellow', name: '直立迷迭香', price: 10, note: '越剪越旺' },
+      { id: 'lavender', layer: 'yellow', name: '薰衣草', price: 15, note: '花茶/蜜源' },
+      { id: 'tmarigold', layer: 'yellow', name: '芳香万寿菊', price: 10, note: '泡茶/驱白粉虱' },
+      { id: 'verbena', layer: 'yellow', name: '柠檬马鞭草', price: 10, note: '夏日冰茶王牌' },
+      { id: 'stevia', layer: 'yellow', name: '甜叶菊', price: 8, note: '天然零卡甜' },
+      { id: 'blueberry', layer: 'yellow', name: '蓝莓', price: 20, note: '超级浆果' },
+      { id: 'raspberry', layer: 'yellow', name: '树莓', price: 15, note: '鲜吃/果醋' },
+      { id: 'blackberry', layer: 'yellow', name: '无刺黑莓', price: 15, note: '丰产浆果' },
+      { id: 'rosarox', layer: 'yellow', name: '刺梨', price: 12, note: '维C之王' },
+      { id: 'goji', layer: 'yellow', name: '枸杞', price: 5, note: '嫩叶菜+枸杞' },
+      { id: 'buddleja', layer: 'yellow', name: '大叶醉鱼草', price: 12, note: '吸引蜂蝶授粉' },
+
+      // Green (14 options, 10 slots)
+      { id: 'osmanthus_g', layer: 'green', name: '桂花（金桂）', price: 25, note: '秋日花茶/蜜' },
+      { id: 'osmanthus_s', layer: 'green', name: '四季桂', price: 20, note: '四季零星开花' },
+      { id: 'lemon', layer: 'green', name: '香水 / 尤力克柠檬', price: 25, note: '果叶泡水' },
+      { id: 'citron', layer: 'green', name: '佛手 / 香橼', price: 25, note: '泡茶/闻香' },
+      { id: 'kumquat', layer: 'green', name: '金桔 / 柑橘', price: 22, note: '常绿结果' },
+      { id: 'pomegranate', layer: 'green', name: '石榴', price: 20, note: '耐旱果树' },
+      { id: 'tamarillo', layer: 'green', name: '树番茄', price: 15, note: '大理高产' },
+      { id: 'loquat', layer: 'green', name: '枇杷', price: 20, note: '常绿挡风' },
+      { id: 'elderberry', layer: 'green', name: '山楂 / 接骨木', price: 20, note: '花茶/果酱' },
+      { id: 'avocado', layer: 'green', name: '牛油果', price: 35, note: '避风微气候' },
+      { id: 'elaeagnus', layer: 'green', name: '羊奶果（胡颓子）', price: 12, note: '本地肥料树' },
+      { id: 'pigeonpea', layer: 'green', name: '木豆', price: 8, note: '0-4年肥料树' },
+      { id: 'alder', layer: 'green', name: '旱冬瓜（小苗）', price: 8, note: '强力造土肥料' },
+      { id: 'indigo', layer: 'green', name: '紫穗槐', price: 8, note: '深根肥料灌木' },
+
+      // Red (16 options, 16 slots)
+      { id: 'lemongrass', layer: 'red', name: '柠檬香茅', price: 8, note: '泡茶+产覆盖物' },
+      { id: 'perilla', layer: 'red', name: '紫苏（红/绿）', price: 3, note: '自播·泡醋茶' },
+      { id: 'agastache', layer: 'red', name: '藿香', price: 2, note: '解暑茶+蜜源' },
+      { id: 'mint', layer: 'red', name: '薄荷（留兰香/胡椒）', price: 5, note: '泡茶·需控根' },
+      { id: 'lemonbalm', layer: 'red', name: '柠檬香蜂草', price: 6, note: '舒缓茶·控根' },
+      { id: 'thyme_creep', layer: 'red', name: '铺地百里香', price: 8, note: '外缘防草毯' },
+      { id: 'thyme_lemon', layer: 'red', name: '柠檬百里香', price: 10, note: '柠檬香·泡茶' },
+      { id: 'oregano', layer: 'red', name: '牛至', price: 10, note: '抗菌+招食蚜蝇' },
+      { id: 'marjoram', layer: 'red', name: '马郁兰', price: 10, note: '温和甜香' },
+      { id: 'sage', layer: 'red', name: '宽叶鼠尾草', price: 10, note: '护喉茶饮' },
+      { id: 'ginger', layer: 'red', name: '生姜', price: 5, note: '耐树荫块茎' },
+      { id: 'turmeric', layer: 'red', name: '姜黄', price: 6, note: '耐阴抗炎根' },
+      { id: 'taro', layer: 'red', name: '芋头 / 魔芋', price: 5, note: '林下主食' },
+      { id: 'fishmint', layer: 'red', name: '鱼腥草（折耳根）', price: 3, note: '耐阴凉拌菜' },
+      { id: 'comfrey', layer: 'red', name: '聚合草 Comfrey', price: 8, note: '造土充电宝' },
+      { id: 'mugwort', layer: 'red', name: '艾草 / 万寿菊', price: 5, note: '防线虫驱虫' },
+
+      // Veggies & Seeds (18 options, 38 spot markers -> 100+ plants)
+      { id: 'strawberry', layer: 'veggie', name: '四季草莓', price: 3, note: '步道边鲜果地被' },
+      { id: 'garlic', layer: 'veggie', name: '大蒜 / 红葱头', price: 2, note: '炒菜+防虫保镖' },
+      { id: 'scallion', layer: 'veggie', name: '香葱 / 细香葱', price: 2, note: '天天剪着吃' },
+      { id: 'leek', layer: 'veggie', name: '韭菜', price: 2, note: '多年生循环剪' },
+      { id: 'basil', layer: 'veggie', name: '甜罗勒 / 九层塔', price: 2, note: '青酱/做菜' },
+      { id: 'parsley', layer: 'veggie', name: '欧芹 / 香菜', price: 2, note: '秋冬调味' },
+      { id: 'cabbage', layer: 'veggie', name: '大白菜 / 小白菜 / 上海青', price: 2, note: '日常吃菜主力' },
+      { id: 'radish', layer: 'veggie', name: '白萝卜 / 樱桃萝卜', price: 2, note: '吃菜+天然松土' },
+      { id: 'kale', layer: 'veggie', name: '羽衣甘蓝 / 芥菜', price: 2, note: '耐寒越冬' },
+      { id: 'greens', layer: 'veggie', name: '生菜 / 菠菜', price: 2, note: '耐阴快菜' },
+      { id: 'sweetpotato', layer: 'veggie', name: '红薯叶', price: 2, note: '夏秋铺地吃菜' },
+      { id: 'clover', layer: 'veggie', name: '白/红三叶草', price: 2, note: '活体绿肥毯' },
+      { id: 'alfalfa', layer: 'veggie', name: '紫花苜蓿', price: 2, note: '深根肥料草' },
+      { id: 'favabean', layer: 'veggie', name: '蚕豆 / 豌豆（豌豆尖）', price: 2, note: '12月必种·固氮' },
+      { id: 'chamomile', layer: 'veggie', name: '洋甘菊', price: 2, note: '助眠花茶' },
+      { id: 'fennel', layer: 'veggie', name: '茴香 / 莳萝', price: 2, note: '吃菜+招天敌' },
+      { id: 'borage', layer: 'veggie', name: '琉璃苣', price: 2, note: '蓝花诱蜂+肥料' },
+      { id: 'nasturtium', layer: 'veggie', name: '旱金莲 / 荞麦', price: 2, note: '诱饵护树+覆盖' }
+    ];
+
+    // Counts per plant id
+    const counts = {};
+    catalog.forEach(p => counts[p.id] = 0);
+
+    function getLayerUsed(layer) {
+      return catalog.filter(p => p.layer === layer).reduce((s, p) => s + counts[p.id], 0);
+    }
+
+    function changeQty(id, delta) {
+      const p = catalog.find(x => x.id === id);
+      const cur = counts[id];
+      const layerUsed = getLayerUsed(p.layer);
+      const max = quotas[p.layer].max;
+
+      if (delta > 0 && layerUsed >= max) {
+        alert(`${quotas[p.layer].label} 已经选满 ${max} 个点位啦！可以先减掉其他品种再加。`);
+        return;
+      }
+      const next = Math.max(0, cur + delta);
+      counts[id] = next;
+      renderAll();
+    }
+
+    function autoFill() {
+      Object.keys(counts).forEach(k => counts[k] = 0);
+      const preset = {
+        // Blue (5)
+        fig: 2, mei: 1, bay: 1, pepper: 1,
+        // Yellow (4)
+        rose_crimson: 2, rosemary: 1, verbena: 1,
+        // Green (10)
+        osmanthus_g: 2, lemon: 2, tamarillo: 2, elaeagnus: 2, pigeonpea: 2,
+        // Red (16)
+        lemongrass: 3, perilla: 3, thyme_creep: 3, mint: 2, ginger: 3, comfrey: 2,
+        // Veggies (38)
+        cabbage: 8, radish: 6, kale: 5, favabean: 5, allium: 5, strawberry: 4, clover: 3, chamomile: 2
+      };
+      Object.entries(preset).forEach(([id, val]) => counts[id] = val);
+      renderAll();
+    }
+
+    function clearAll() {
+      Object.keys(counts).forEach(k => counts[k] = 0);
+      renderAll();
+    }
+
+    function copyList() {
+      const picked = catalog.filter(p => counts[p.id] > 0);
+      if (picked.length === 0) {
+        alert('请先在右侧选择植物！');
+        return;
+      }
+      const lines = [];
+      ['blue', 'yellow', 'green', 'red', 'veggie'].forEach(lyr => {
+        const items = picked.filter(p => p.layer === lyr);
+        if (items.length > 0) {
+          lines.push(`${quotas[lyr].label}：${items.map(i => `${i.name}×${counts[i.id]}`).join('、')}`);
+        }
+      });
+      navigator.clipboard.writeText('🌿 我的 2×6m 食物森林定植清单：\n\n' + lines.join('\n')).then(() => {
+        alert('已复制定植清单到剪贴板！');
+      });
+    }
+
+    function el(tag, attrs, parent) {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+
+    function renderQuotas() {
+      const bar = document.getElementById('quota-bar');
+      bar.innerHTML = ['blue', 'yellow', 'green', 'red', 'veggie'].map(lyr => {
+        const q = quotas[lyr];
+        const used = getLayerUsed(lyr);
+        const full = used >= q.max;
+        return `
+          <div class="rounded-lg border px-2 py-1.5 text-center ${full ? 'border-emerald-500 bg-emerald-500/10' : 'border-[var(--border)] bg-[var(--background)]'}">
+            <div class="font-semibold text-[11px]" style="color:${q.color}">${q.label}</div>
+            <div class="font-bold text-xs mt-0.5">${used} / ${q.max} ${full ? '✓' : ''}</div>
+          </div>
+        `;
+      }).join('');
+
+      const totalCost = catalog.reduce((s, p) => s + counts[p.id] * p.price, 0);
+      document.getElementById('total-cost').textContent = `预估苗木种子：¥${totalCost}`;
+      const mc = document.getElementById('mobile-cost');
+      if (mc) mc.textContent = `预估：¥${totalCost}`;
+    }
+
+    function renderSVG() {
+      const svg = document.getElementById('bed-svg');
+      svg.innerHTML = '';
+
+      const scale = 60; // 1m = 60px -> 6m = 360px, 2.0m = 120px
+      const ox = 85;
+      const oy = 38;
+      const lenPx = 6.0 * scale;
+      const bedPx = 1.2 * scale;
+      const pathPx = 0.8 * scale;
+
+      el('text', { x: 24, y: 24, fill: '#b91c1c', 'font-size': '11', 'font-weight': '700' }, svg).textContent = '西 West';
+      el('text', { x: ox + (bedPx + pathPx) / 2, y: 20, fill: '#374151', 'font-size': '11', 'font-weight': '600', 'text-anchor': 'middle' }, svg)
+        .textContent = '1.2m 种植床 + 0.8m 步道（实时同步图）';
+
+      // Grid 0.1m
+      for (let x = 0; x <= 2.001; x += 0.1) {
+        const gx = ox + x * scale;
+        const maj = Math.abs(x - Math.round(x)) < 0.01;
+        el('line', { x1: gx, y1: oy, x2: gx, y2: oy + lenPx, stroke: maj ? '#9ca3af' : '#e5e7eb', 'stroke-width': maj ? 0.9 : 0.45 }, svg);
+      }
+      for (let y = 0; y <= 6.001; y += 0.1) {
+        const gy = oy + lenPx - y * scale;
+        const maj = Math.abs(y - Math.round(y)) < 0.01;
+        el('line', { x1: ox, y1: gy, x2: ox + bedPx + pathPx, y2: gy, stroke: maj ? '#9ca3af' : '#e5e7eb', 'stroke-width': maj ? 0.9 : 0.45 }, svg);
+        if (maj) {
+          el('text', { x: ox - 7, y: gy + 3.5, fill: '#374151', 'font-size': '10', 'text-anchor': 'end' }, svg).textContent = Math.round(y) + 'm';
+        }
+      }
+
+      // Path
+      el('rect', { x: ox + bedPx, y: oy, width: pathPx, height: lenPx, fill: '#f3f4f6', 'fill-opacity': 0.85, stroke: '#d1d5db', 'stroke-width': 1 }, svg);
+      el('text', {
+        x: ox + bedPx + pathPx / 2, y: oy + lenPx / 2, fill: '#6b7280', 'font-size': '10.5', 'font-weight': '600',
+        'text-anchor': 'middle', transform: `rotate(-90 ${ox + bedPx + pathPx / 2} ${oy + lenPx / 2})`
+      }, svg).textContent = '步道 0.8 m (80 cm)';
+
+      // Bed border
+      el('rect', { x: ox, y: oy, width: bedPx, height: lenPx, fill: 'rgba(240, 253, 244, 0.35)', stroke: '#14532d', 'stroke-width': 1.4 }, svg);
+      el('text', { x: ox + bedPx / 2, y: oy + lenPx + 18, fill: '#15803d', 'font-size': '11.5', 'font-weight': '700', 'text-anchor': 'middle' }, svg).textContent = '1.2 m';
+      el('text', { x: ox + bedPx + pathPx / 2, y: oy + lenPx + 18, fill: '#6b7280', 'font-size': '11.5', 'font-weight': '700', 'text-anchor': 'middle' }, svg).textContent = '0.8 m';
+
+      // Build ordered list of assigned plant names per layer
+      const assigned = {};
+      ['blue', 'yellow', 'green', 'red', 'veggie'].forEach(lyr => {
+        assigned[lyr] = [];
+        catalog.filter(p => p.layer === lyr).forEach(p => {
+          for (let i = 0; i < counts[p.id]; i++) assigned[lyr].push(p.name);
+        });
+      });
+
+      // Plot each slot + right-side callout summary of plotted plants!
+      const calloutX = ox + bedPx + pathPx + 16;
+      el('text', { x: calloutX, y: oy + 12, fill: '#111827', 'font-size': '11', 'font-weight': '700' }, svg).textContent = '已画进图里的植物：';
+
+      let calloutY = oy + 32;
+      ['blue', 'yellow', 'green', 'red', 'veggie'].forEach(lyr => {
+        const q = quotas[lyr];
+        const coords = slotCoords[lyr];
+        const names = assigned[lyr];
+
+        coords.forEach((pt, idx) => {
+          const cx = ox + pt.xm * scale;
+          const cy = oy + lenPx - pt.ym * scale;
+          const r = pt.r * scale;
+          const plantName = names[idx];
+
+          if (plantName) {
+            const c = el('circle', { cx, cy, r, fill: q.color, 'fill-opacity': 0.85, style: 'cursor:pointer' }, svg);
+            c.addEventListener('mouseenter', () => {
+              document.getElementById('hover-info').firstElementChild.textContent =
+                `📍 位置 (${pt.ym.toFixed(1)}m, 距西边 ${Math.round(pt.xm*100)}cm)：${plantName}（${q.label}）`;
+            });
+            // Show 1-2 char label inside big Blue/Green/Yellow circles!
+            if (lyr === 'blue' || lyr === 'green' || lyr === 'yellow') {
+              const short = plantName.replace(/（.*/, '').slice(0, 2);
+              el('text', {
+                x: cx, y: cy + 3, fill: '#ffffff', 'font-size': lyr === 'blue' ? '7.5' : '6.5',
+                'font-weight': '700', 'text-anchor': 'middle', 'pointer-events': 'none'
+              }, svg).textContent = short;
+            }
+          } else {
+            // Empty dashed slot
+            el('circle', {
+              cx, cy, r, fill: 'none', stroke: q.color, 'stroke-width': 0.8, 'stroke-dasharray': '2,2', opacity: 0.45
+            }, svg);
+          }
+        });
+
+        // Right-side summary list on SVG
+        const pickedInLayer = catalog.filter(p => p.layer === lyr && counts[p.id] > 0);
+        el('circle', { cx: calloutX + 5, cy: calloutY - 3.5, r: 4.5, fill: q.color }, svg);
+        el('text', { x: calloutX + 14, y: calloutY, fill: '#111827', 'font-size': '10.5', 'font-weight': '700' }, svg)
+          .textContent = `${q.label.replace(/^.\s*/, '')} (${names.length}/${q.max})`;
+        calloutY += 15;
+
+        if (pickedInLayer.length === 0) {
+          el('text', { x: calloutX + 14, y: calloutY, fill: '#9ca3af', 'font-size': '9.5' }, svg).textContent = '（右侧点 + 选择）';
+          calloutY += 20;
+        } else {
+          const summary = pickedInLayer.map(i => `${i.name.replace(/（.*/, '')}×${counts[i.id]}`).join('、');
+          // Wrap text nicely at ~18 chars
+          const lines = summary.match(/.{1,17}/g) || [summary];
+          lines.slice(0, 3).forEach(line => {
+            el('text', { x: calloutX + 14, y: calloutY, fill: '#4b5563', 'font-size': '9.5' }, svg).textContent = line;
+            calloutY += 13;
+          });
+          calloutY += 8;
+        }
+      });
+    }
+
+    const openLayers = { blue: true, yellow: false, green: false, red: false, veggie: false };
+
+    function toggleAccordion(lyr) {
+      openLayers[lyr] = !openLayers[lyr];
+      renderSelector();
+    }
+
+    function renderSelector() {
+      const panel = document.getElementById('selector-panel');
+      panel.innerHTML = '';
+
+      ['blue', 'yellow', 'green', 'red', 'veggie'].forEach(lyr => {
+        const q = quotas[lyr];
+        const used = getLayerUsed(lyr);
+        const rem = q.max - used;
+        const items = catalog.filter(p => p.layer === lyr);
+        const isOpen = openLayers[lyr];
+
+        const card = document.createElement('div');
+        card.className = 'bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden';
+
+        card.innerHTML = `
+          <button onclick="toggleAccordion('${lyr}')" class="w-full px-3.5 py-2.5 text-white flex items-center justify-between text-xs text-left" style="background:${q.color}">
+            <div>
+              <span class="font-bold">${q.label}</span>
+              <span class="opacity-90 ml-1.5 text-[11px] hidden sm:inline">${q.desc}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold bg-white/20 px-2 py-0.5 rounded-full text-[11px]">
+                ${rem === 0 ? '已选满 ✓' : `还差 ${rem} 棵`}
+              </span>
+              <span class="text-xs font-bold">${isOpen ? '▾' : '▸'}</span>
+            </div>
+          </button>
+          <div class="divide-y divide-[var(--border)] ${isOpen ? '' : 'hidden'}">
+            ${items.map(p => `
+              <div class="px-3 py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-[var(--secondary)]/30">
+                <div class="min-w-0">
+                  <div class="font-semibold text-[var(--foreground)]">${p.name}</div>
+                  <div class="text-[11px] text-[var(--muted-foreground)]">${p.note} <span class="text-amber-600 ml-1">≈¥${p.price}</span></div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="changeQty('${p.id}', -1)" class="w-8 h-8 rounded-lg border border-[var(--border)] flex items-center justify-center font-bold text-sm active:scale-95 hover:bg-[var(--secondary)]">−</button>
+                  <span class="w-6 text-center font-bold text-sm ${counts[p.id] > 0 ? 'text-emerald-600' : 'text-[var(--muted-foreground)]'}">${counts[p.id]}</span>
+                  <button onclick="changeQty('${p.id}', 1)" class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm active:scale-95 hover:opacity-90">+</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        panel.appendChild(card);
+      });
+    }
+
+    function renderAll() {
+      renderQuotas();
+      renderSVG();
+      renderSelector();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
