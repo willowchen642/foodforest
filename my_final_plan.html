@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12月9-10日施工图 · 按实购苗木重排</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased p-3 md:p-6">
+  <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Top Nav -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <a href="index.html" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-medium text-slate-700 hover:bg-slate-100">← 返回首页</a>
+      <div class="flex items-center gap-2">
+        <button onclick="downloadPNG()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700">下载高清施工图 PNG</button>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 md:p-5 space-y-2 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-lg md:text-xl font-extrabold">📐 12月9–10日落地施工图（按你已购全部苗木重排）</h1>
+        <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+          总计 ~160 棵定植（¥403.8）
+        </span>
+      </div>
+      <p class="text-xs text-slate-600">
+        保留「中间蓝黄 · 两侧绿红 · 外侧菜」结构，按你实际买的 <strong>8 蓝 + 14 黄 + 20 绿 + 13 红 + 105 菜苗</strong> 重新加密排布；已自动剔除怕冻的西红柿/生姜（留室内或3月种）。
+      </p>
+    </div>
+
+    <!-- SVG Blueprint -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-2 md:p-4 shadow-sm overflow-x-auto">
+      <svg id="sheet" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 540" class="w-full min-w-[680px] h-auto block select-none bg-white"></svg>
+    </div>
+
+    <!-- Planting Day Action Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1">
+        <div class="font-bold text-slate-900">1. 12月7–8日（拉覆盖物）</div>
+        <p class="text-slate-600">货拉拉中面/小三轮从山水间拉落叶干枝，铺满 1.2m×6m 床面（留出定植穴位置），压实后目标 <strong>15–20cm</strong>。</p>
+      </div>
+      <div class="bg-white border border-amber-200 bg-amber-50/40 rounded-xl p-3.5 space-y-1">
+        <div class="font-bold text-amber-900">2. 这3样12月先不入地！</div>
+        <p class="text-amber-800"><strong>老品种西红柿×5</strong>（放室内阳台盆栽）、<strong>生姜1斤</strong>（阴凉干爽保存，3–4月下地）、<strong>佛手瓜×2</strong>（放床最端角，插竹竿往床外架子爬）。</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 space-y-1">
+        <div class="font-bold text-slate-900">3. 12月9–10日（定植日）</div>
+        <p class="text-slate-600">先种大树(蓝)→ 绿/黄 → 红 → 最外侧105棵菜苗；24小时内浇透定根水，最后用落叶树枝把所有裸土全部盖严。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const svg = document.getElementById('sheet');
+
+    function el(tag, attrs, parent) {
+      const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+
+    function draw() {
+      svg.innerHTML = '';
+      el('rect', { x: 0, y: 0, width: 880, height: 540, fill: '#ffffff' }, svg);
+
+      const scale = 72; // 1m = 72px -> 6m = 432px, 2.0m = 144px
+      const ox = 95;
+      const oy = 56;
+      const lenPx = 6.0 * scale;
+      const bedPx = 1.2 * scale;
+      const pathPx = 0.8 * scale;
+
+      // Top West Arrow
+      el('text', { x: ox + (bedPx + pathPx) / 2, y: 18, fill: '#374151', 'font-size': '12', 'font-weight': '600', 'text-anchor': 'middle' }, svg)
+        .textContent = '1.2m 种植床 + 0.8m 步道';
+      el('line', { x1: ox, y1: 35, x2: ox + bedPx + pathPx, y2: 35, stroke: '#b91c1c', 'stroke-width': 1.4 }, svg);
+      el('polygon', { points: `${ox + bedPx + pathPx},35 ${ox + bedPx + pathPx - 6},32 ${ox + bedPx + pathPx - 6},38`, fill: '#b91c1c' }, svg);
+      el('text', { x: ox + (bedPx + pathPx) / 2, y: 31, fill: '#b91c1c', 'font-size': '10.5', 'font-weight': '700', 'text-anchor': 'middle' }, svg).textContent = '西 West';
+
+      // Y-axis
+      el('text', {
+        x: 28, y: oy + lenPx / 2, fill: '#4b5563', 'font-size': '12', 'font-weight': '600',
+        'text-anchor': 'middle', transform: `rotate(-90 28 ${oy + lenPx / 2})`
+      }, svg).textContent = 'Length (meters) · 6 m';
+
+      // 10cm grid
+      for (let x = 0; x <= 2.001; x += 0.1) {
+        const gx = ox + x * scale;
+        const maj = Math.abs(x - Math.round(x)) < 0.01;
+        el('line', { x1: gx, y1: oy, x2: gx, y2: oy + lenPx, stroke: maj ? '#9ca3af' : '#e5e7eb', 'stroke-width': maj ? 0.9 : 0.45 }, svg);
+      }
+      for (let y = 0; y <= 6.001; y += 0.1) {
+        const gy = oy + lenPx - y * scale;
+        const maj = Math.abs(y - Math.round(y)) < 0.01;
+        el('line', { x1: ox, y1: gy, x2: ox + bedPx + pathPx, y2: gy, stroke: maj ? '#9ca3af' : '#e5e7eb', 'stroke-width': maj ? 0.9 : 0.45 }, svg);
+        if (maj) {
+          el('text', { x: ox - 8, y: gy + 4, fill: '#374151', 'font-size': '11', 'text-anchor': 'end' }, svg).textContent = Math.round(y) + 'm';
+        }
+      }
+
+      // Path (0.8m)
+      el('rect', { x: ox + bedPx, y: oy, width: pathPx, height: lenPx, fill: '#f3f4f6', 'fill-opacity': 0.85, stroke: '#d1d5db', 'stroke-width': 1 }, svg);
+      el('text', {
+        x: ox + bedPx + pathPx / 2, y: oy + lenPx / 2, fill: '#6b7280', 'font-size': '12', 'font-weight': '600',
+        'text-anchor': 'middle', transform: `rotate(-90 ${ox + bedPx + pathPx / 2} ${oy + lenPx / 2})`
+      }, svg).textContent = '步道 0.8 m (80 cm)';
+
+      // Bed border
+      el('rect', { x: ox, y: oy, width: bedPx, height: lenPx, fill: 'rgba(240, 253, 244, 0.35)', stroke: '#14532d', 'stroke-width': 1.5 }, svg);
+      el('text', { x: ox + bedPx / 2, y: oy + lenPx + 20, fill: '#15803d', 'font-size': '13', 'font-weight': '700', 'text-anchor': 'middle' }, svg).textContent = '1.2 m';
+      el('text', { x: ox + bedPx + pathPx / 2, y: oy + lenPx + 20, fill: '#6b7280', 'font-size': '12', 'font-weight': '700', 'text-anchor': 'middle' }, svg).textContent = '0.8 m';
+
+      function dot(xm, ym, rM, color, label) {
+        const cx = ox + xm * scale;
+        const cy = oy + lenPx - ym * scale;
+        el('circle', { cx, cy, r: rM * scale, fill: color, 'fill-opacity': 0.88 }, svg);
+        if (label) {
+          el('text', { x: cx, y: cy + 3, fill: '#ffffff', 'font-size': rM > 0.08 ? '7.2' : '6', 'font-weight': '700', 'text-anchor': 'middle' }, svg).textContent = label;
+        }
+      }
+
+      // 1. Outermost edges (x = 0.09m and x = 1.11m): 105 veggies (52/side, every ~11.5cm)
+      [0.09, 1.11].forEach((xm, side) => {
+        const n = side === 0 ? 53 : 52;
+        for (let i = 0; i < n; i++) {
+          const ym = 0.14 + i * ((6.0 - 0.28) / (n - 1));
+          dot(xm, ym, 0.036, '#84cc16', '');
+        }
+      });
+
+      // 2. Both sides (x = 0.31m and x = 0.89m): 20 Greens (10/side, every 0.60m)
+      const greenLeft = ['石榴', '旱冬', '桂花', '旱冬', '树番', '旱冬', '羊奶', '旱冬', '木豆', '旱冬'];
+      const greenRight = ['旱冬', '石榴', '旱冬', '桂花', '旱冬', '树番', '旱冬', '羊奶', '旱冬', '木豆'];
+      for (let i = 0; i < 10; i++) {
+        const ym = 0.30 + i * 0.60;
+        dot(0.31, ym, 0.075, '#16a34a', greenLeft[i]);
+        dot(0.89, ym, 0.075, '#16a34a', greenRight[i]);
+      }
+
+      // 3. Red low herbs tucked strictly between Greens on both sides (7 left + 6 right = 13)
+      const redLeft = ['鼠尾', '紫苏', '薄荷', '紫苏', '鼠尾', '百里', '紫苏'];
+      const redRight = ['紫苏', '鼠尾', '薄荷', '紫苏', '百里', '紫苏'];
+      for (let i = 0; i < 7; i++) dot(0.31, 0.60 + i * 0.78, 0.045, '#ef4444', '');
+      for (let i = 0; i < 6; i++) dot(0.89, 0.60 + i * 0.92, 0.045, '#ef4444', '');
+
+      // 4. Centerline (x = 0.60m): 8 Blue trees (every 0.75m from 0.35m to 5.60m)
+      const blueNames = ['苹果', '木瓜', '红梨', '柿子', '冰梨', '杨梅', '青梅', '苹果'];
+      for (let i = 0; i < 8; i++) {
+        const ym = 0.35 + i * 0.75;
+        dot(0.60, ym, 0.115, '#2563eb', blueNames[i]);
+      }
+
+      // 5. Yellow (14 shrubs): 7 in center gaps between Blues + 7 staggered on sunny path shoulder (x=0.76m / 0.44m)
+      const yelCenter = ['墨红', '万寿', '墨红', '迷迭', '墨红', '万寿', '墨红'];
+      for (let i = 0; i < 7; i++) {
+        const ym = 0.725 + i * 0.75;
+        dot(0.60, ym, 0.068, '#eab308', yelCenter[i]);
+      }
+      // Remaining 7 Yellow (6墨红 + 1迷迭香) staggered on sunny path-side shoulder (x=0.76m)
+      for (let i = 0; i < 7; i++) {
+        const ym = 0.55 + i * 0.80;
+        dot(0.76, ym, 0.058, '#eab308', i === 3 ? '迷迭' : '墨红');
+      }
+
+      // 6. Chayote (佛手瓜×2) at corners pointing OUTWARD
+      dot(0.10, 0.08, 0.055, '#0d9488', '瓜');
+      dot(0.10, 5.92, 0.055, '#0d9488', '瓜');
+      el('text', { x: ox - 8, y: oy + 12, fill: '#0d9488', 'font-size': '9.5', 'font-weight': '700', 'text-anchor': 'end' }, svg).textContent = '↖ 佛手瓜(往外爬)';
+      el('text', { x: ox - 8, y: oy + lenPx - 4, fill: '#0d9488', 'font-size': '9.5', 'font-weight': '700', 'text-anchor': 'end' }, svg).textContent = '↙ 佛手瓜(往外爬)';
+
+      // Right-side Detailed Planting Key
+      const lx = 310;
+      const ly = 56;
+      el('text', { x: lx, y: ly + 12, fill: '#111827', 'font-size': '14', 'font-weight': '800' }, svg)
+        .textContent = '实购定植清单与间距（总计 ~160 棵）';
+      el('line', { x1: lx, y1: ly + 22, x2: 855, y2: ly + 22, stroke: '#d1d5db', 'stroke-width': 1 }, svg);
+
+      const legend = [
+        { c: '#2563eb', title: '🔵 蓝 · 顶层果树（中轴 x=60cm，每 75cm 1棵）', cnt: '8 棵', items: '丑苹果×2、冰糖梨×1、云南红梨×1、巧克力柿子×1、杨梅×1、酸木瓜×1、大理青梅×1（3年后留强去弱/移栽）' },
+        { c: '#eab308', title: '🟡 黄 · 中层灌木（7棵夹蓝中间 + 7棵靠向阳侧）', cnt: '14 棵', items: '墨红玫瑰×10、直立迷迭香×2、芳香万寿菊×2（玫瑰和迷迭香放向阳处）' },
+        { c: '#16a34a', title: '🟢 绿 · 高冠与肥料树（左右两侧 x=31cm / 89cm，每 60cm 1棵）', cnt: '20 棵', items: '旱冬瓜×10（每侧5棵砍枝造覆盖物）、石榴×2、桂花×2、树番茄×2、羊奶果×2、木豆×2点（佛手瓜×2放角往外爬）' },
+        { c: '#ef4444', title: '🔴 红 · 低层香草（嵌在两侧绿树之间）', cnt: '13+ 棵', items: '鼠尾草×3、百里香×2（放靠步道排水好处）、紫苏×6、彩田薄荷（套无底盆防蔓延）+ 艾草种子' },
+        { c: '#84cc16', title: '🌱 最外侧两排 · 越冬菜苗（x=9cm / 111cm，每 11–12cm 1棵）', cnt: '105 棵', items: '黄心白菜×30、牛心甘蓝×30、青梗松花×30、生菜×9、大叶菠菜×6（12月露地直接定植）' }
+      ];
+
+      legend.forEach((row, idx) => {
+        const ry = ly + 46 + idx * 72;
+        el('circle', { cx: lx + 8, cy: ry - 4, r: 7.5, fill: row.c }, svg);
+        el('text', { x: lx + 24, y: ry, fill: '#111827', 'font-size': '12', 'font-weight': '700' }, svg).textContent = row.title;
+        el('text', { x: 850, y: ry, fill: '#111827', 'font-size': '12', 'font-weight': '800', 'text-anchor': 'end' }, svg).textContent = row.cnt;
+        // Wrap description at ~42 chars
+        const lines = row.items.match(/.{1,42}/g) || [row.items];
+        lines.forEach((ln, li) => {
+          el('text', { x: lx + 24, y: ry + 18 + li * 15, fill: '#4b5563', 'font-size': '11' }, svg).textContent = ln;
+        });
+      });
+
+      // Bottom rule box
+      const by = 438;
+      el('rect', { x: lx, y: by, width: 545, height: 68, rx: 6, fill: '#f8fafc', stroke: '#e2e8f0', 'stroke-width': 1 }, svg);
+      el('text', { x: lx + 14, y: by + 22, fill: '#0f172a', 'font-size': '11.5', 'font-weight': '700' }, svg).textContent = '📌 现场拉线口诀（10 格 = 1 米，每小格 10cm）';
+      el('text', { x: lx + 14, y: by + 40, fill: '#475569', 'font-size': '10.8' }, svg).textContent = '• 从西边往东量：9cm(菜) → 31cm(绿/红) → 60cm(蓝/黄) → 76cm(黄) → 89cm(绿/红) → 111cm(菜)';
+      el('text', { x: lx + 14, y: by + 56, fill: '#475569', 'font-size': '10.8' }, svg).textContent = '• 12月暂不入地：5棵西红柿(放室内阳台)、1斤生姜(留明年3-4月种)；种完立刻铺15-20cm落叶覆盖物！';
+    }
+
+    function downloadPNG() {
+      const xml = new XMLSerializer().serializeToString(svg);
+      const blob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1760;
+        canvas.height = 1080;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = '12月9日_2x6m食物森林实购施工图.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      img.src = url;
+    }
+
+    draw();
+  </script>
+</body>
+</html>
